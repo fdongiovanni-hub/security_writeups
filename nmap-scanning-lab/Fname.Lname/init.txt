@@ -1,0 +1,14 @@
+Packages installed on L1 (not default):
+  nginx proftpd-basic ftp w3m tcpdump redis-server mosquitto snmpd chrony postfix openssl iptables
+Packages installed on S1:
+  nmap tcpdump
+
+Services on L1 (verified with ss -tulpn, see ss_output.txt):
+  21/tcp   proftpd   FTP, anonymous login
+  22/tcp   sshd      SSH
+  25/tcp   postfix   SMTP
+  80/tcp   nginx     HTTP
+  1883/tcp mosquitto MQTT
+  6379/tcp redis     database
+  123/udp  chrony    NTP
+  161/udp  snmpd     SNMP
