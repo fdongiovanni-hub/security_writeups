@@ -1,0 +1,40 @@
+Scan Q1: nmap -sn 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap reported "Host: 10.1.0.38 ()  Status: Up". No ports were scanned,
+   because -sn only checks whether the host is alive. The scan took 0.09 s.
+
+2. What S1 recorded
+   6 packets: an ARP request and reply with L1, a reverse DNS query to the
+   gateway 10.1.0.1 with its answer (NXDomain), and 2 background ARP packets
+   from the gateway asking for S1's MAC.
+   Example: 18:26:15.868608 ARP, Request who-has 10.1.0.38 tell 10.1.0.40
+
+3. What L1 recorded
+   4 packets: the same ARP request and reply, plus 2 background ARP packets
+   from the gateway asking for L1's MAC. No DNS packets, because that
+   conversation was only between S1 and the gateway.
+   Example: 18:26:15.551585 ARP, Request who-has 10.1.0.38 tell 10.1.0.40
+
+4. Correlation
+   - The ARP request "who-has 10.1.0.38 tell 10.1.0.40" is in both files: at
+     18:26:15.868608 on S1 and at 18:26:15.551585 on L1. The difference of
+     about 0.32 s is the clock offset between the two VMs (a packet cannot
+     arrive before it is sent), so L1's clock is about 0.32 s behind S1's.
+   - The ARP reply "10.1.0.38 is-at 02:00:0a:01:00:26" is in both files with
+     the same MAC address.
+   - Counts: S1 has 6 packets, L1 has 4. The 2 extra on S1 are the DNS query
+     and answer, which L1 never sees.
+
+5. Differences compared to other scans
+   This is the only scan with no TCP or UDP at all: no ports are probed and
+   there is no handshake. The scan is just one ARP exchange. Later scans use
+   this ARP exchange as their first step, followed by the port probes.
+
+6. Why these differences occur
+   On the same subnet nmap uses ARP instead of ICMP ping, because a firewall
+   can block ping but cannot block ARP, and an ARP reply proves the host is
+   alive. The reverse DNS lookup is nmap's default way to find a hostname for
+   the IP; it goes to the DNS server (10.1.0.1), not to L1, which is why only
+   S1 recorded it. The gateway's ARP packets are background traffic that
+   happens to be recorded on both machines.

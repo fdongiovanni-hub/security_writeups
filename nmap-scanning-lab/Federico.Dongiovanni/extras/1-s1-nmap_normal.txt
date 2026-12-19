@@ -1,0 +1,5 @@
+# Nmap 7.93 scan initiated Sat Dec 19 19:26:15 2026 as: nmap -sn --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Nmap scan report for 10.1.0.38
+Host is up, received arp-response (0.0018s latency).
+MAC Address: 02:00:0A:01:00:26 (Unknown)
+# Nmap done at Sat Dec 19 19:26:15 2026 -- 1 IP address (1 host up) scanned in 0.09 seconds

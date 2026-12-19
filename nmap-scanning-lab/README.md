@@ -21,6 +21,27 @@ with the script 1-l1-install.txt (run as root):
 - 123/udp  chrony    NTP time server
 - 161/udp  snmpd     SNMP, community "public"
 
+## 4. Method
+Dry run (Q=0, nmap -sn): both captures were valid pcap files.
+
+What I observed:
+- ARP: to talk to a machine on the same subnet, S1 must know its MAC address.
+  S1 broadcast an ARP request ("who has 10.1.0.38?") and L1 replied with its
+  MAC. nmap -sn uses ARP on the local subnet instead of ping because a
+  firewall cannot block ARP. This pair appears in both captures.
+- Reverse DNS: nmap asked the DNS server 10.1.0.1 for the name of 10.1.0.38
+  (answer: NXDomain, no name). This appears only in S1's capture, because L1
+  is not part of that conversation.
+- Background traffic: ARP packets from the gateway 10.1.0.1 appear in both
+  captures. They are not part of the scan.
+- Clock offset: the same ARP request is at 17:51:41.808 on S1 and 17:51:41.498
+  on L1, so the clocks differ by about 0.3 s. I keep this in mind when
+  correlating timestamps.
+
+# 5. Expertiments
+Q  | command | purpose        | main finding
+1  | -sn     | host discovery | ARP used instead of ping, no ports probed
+
 
 ## 6. Problems and solutions
 
@@ -32,3 +53,6 @@ with the script 1-l1-install.txt (run as root):
    with the same key, as the task describes.
 3. apt could not find nmap and tcpdump on S1 because the package list was empty.
    Solution: run "apt-get update" first.
+
+## 7. Files
+run.sh is the automation script
