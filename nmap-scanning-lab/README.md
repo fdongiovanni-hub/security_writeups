@@ -80,6 +80,7 @@ What I observed:
 | 3 | `-sU -p 53,123,161,162,1900` | UDP scan, 5 ports | 123 and 161 open (real replies); 53, 162, 1900 closed (ICMP port unreachable); 0.20 s, no retries; SNMP reply leaks OS and kernel version |
 | 4 | `-sS -p 21 --script=ftp-anon,ftp-syst` | NSE scripts on FTP | Anonymous login allowed; USER/PASS visible in clear text; ftp-syst empty (STAT needs login); listing on a separate data connection |
 | 5 | `-sT -p 21,22,25,80,1883,6379,23,81` | TCP connect scan | Full handshake (SYN, SYN/ACK, ACK) then RST; random source port per connection; kernel TCP options instead of nmap's raw packets |
+| 6 | `-sV -p 21,22,25,80,1883,6379` | Version detection | Exact programs and versions found; 20.66 s; nmap sends real requests (HTTP GET, Redis info) |
 
 ## 6. Problems and solutions
 
@@ -102,3 +103,4 @@ What I observed:
 - FTP commands and reply codes: USER, PASS, SYST, STAT, PASV, LIST; replies 220 banner, 331 password needed, 230 logged in, 530 not logged in, 227 passive mode.
 - Connect scan (-sT): nmap asks the operating system to open a normal and complete connection to each port.
 - Banner: the greeting a service sends when you connect (e.g. "220 ProFTPD"). Not seen in Q5 because the connection was closed immediately. I expected to see banners in Q5, but there were none.
+- Version detection (-sV): nmap connects to each open port and asks "who are you?" to find the real program and version, instead of guessing from the port number.

@@ -1,0 +1,21 @@
+Scan Q6: nmap -sV -p 21,22,25,80,1883,6379 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap identified ProFTPD (21), OpenSSH 9.2p1 (22), Postfix smtpd (25), nginx 1.22.1 (80), Mosquitto 2.0.11 (1883) and Redis 7.0.15 (6379). This matches what I installed on L1. It took 20.66 s, much longer than the 0.15 s of Q5.
+
+2. What S1 recorded
+   205 packets: 191 TCP and 14 other (ARP, DNS, IPv6 router messages, and UDP multicast on port 1900 from another machine, which is not part of the scan). There are 21 SYN packets, more than the 6 ports, because nmap opened several connections to some ports. Examples: on port 80 nmap sent "GET / HTTP/1.0" and got "200 OK" with "Server: nginx/1.22.1"; it also asked for pages that do not exist (/HNAP1, /evox/about) and got "404 Not Found"; on port 6379 it sent the command "info".
+
+3. What L1 recorded
+   208 packets: the same 191 TCP packets plus 17 other. L1 also made DNS queries of its own (6 packets, about the address 10.1.0.40).
+
+4. Correlation
+   - 21 SYN and 191 TCP packets on both sides: nothing was lost.
+   - The first probe on port 80 has the same source port (59937) and sequence number (2595108484) on both machines. It is at 17:45:36.268276 on S1 and 17:45:35.633465 on L1, a difference of about 0.63 s (the clock difference between the VMs).
+   - "GET / HTTP/1.0" appears on both with the same sequence numbers (3131717190:3131717208).
+
+5. Differences compared to other scans
+   Q5 closed every connection almost at once and took 0.15 s. Here connections stay open and carry real data (banners, HTTP requests, the Redis command), and the scan took 20.66 s. It also starts with a quick SYN probe like Q2 (win 1024) before the normal connections.
+
+6. Why
+   To find the product and version, nmap has to talk to each service. SSH and SMTP send their banner right away. The web server and Redis wait for a request, so nmap waited about 6 s and then sent its own test requests. This waiting seems to be the main reason for the longer duration.

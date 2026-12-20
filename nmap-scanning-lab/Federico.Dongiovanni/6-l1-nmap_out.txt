@@ -1,0 +1,4 @@
+# Nmap 7.93 scan initiated Sun Dec 20 18:45:35 2026 as: nmap -sV -p 21,22,25,80,1883,6379 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Host: 10.1.0.38 ()	Status: Up
+Host: 10.1.0.38 ()	Ports: 21/open/tcp//ftp//ProFTPD/, 22/open/tcp//ssh//OpenSSH 9.2p1 Debian 2+deb12u10 (protocol 2.0)/, 25/open/tcp//smtp//Postfix smtpd/, 80/open/tcp//http//nginx 1.22.1/, 1883/open/tcp//mosquitto version 2.0.11///, 6379/open/tcp//redis//Redis key-value store 7.0.15/
+# Nmap done at Sun Dec 20 18:45:56 2026 -- 1 IP address (1 host up) scanned in 20.66 seconds

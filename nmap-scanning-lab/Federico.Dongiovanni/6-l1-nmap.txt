@@ -1,0 +1,2 @@
+Command run on S1: nmap -sV -p 21,22,25,80,1883,6379 --reason -oG - 10.1.0.38
+Why: Version detection on the 6 open TCP ports: nmap connects and sends protocol probes to identify the product and version of each service, instead of guessing from the port number.
