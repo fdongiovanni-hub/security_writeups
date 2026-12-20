@@ -78,6 +78,8 @@ What I observed:
 | 1 | `-sn` | Host discovery | ARP used instead of ping, no ports probed |
 | 2 | `-sS` | Default SYN scan, top 1000 ports | Half-open; 4 open ports found; 1883 and 6379 missed (not in top 1000) |
 | 3 | `-sU -p 53,123,161,162,1900` | UDP scan, 5 ports | 123 and 161 open (real replies); 53, 162, 1900 closed (ICMP port unreachable); 0.20 s, no retries; SNMP reply leaks OS and kernel version |
+| 4 | `-sS -p 21 --script=ftp-anon,ftp-syst` | NSE scripts on FTP | Anonymous login allowed; USER/PASS visible in clear text; ftp-syst empty (STAT needs login); listing on a separate data connection |
+| 5 | `-sT -p 21,22,25,80,1883,6379,23,81` | TCP connect scan | Full handshake (SYN, SYN/ACK, ACK) then RST; random source port per connection; kernel TCP options instead of nmap's raw packets |
 
 ## 6. Problems and solutions
 
@@ -90,6 +92,13 @@ What I observed:
 4. The clock offset between L1 and S1 changes (0.32 s, then 0.61 s).
    **Solution:** compare time gaps within each machine.
 
-## 7. Files
-
-`run.sh` is the automation script.
+## some concepts
+- ICMP: protocol for error and control messages (ping uses it). "Port unreachable" is the message a machine sends when a UDP packet reaches a closed port.
+- Port states for UDP: reply = open, ICMP port unreachable = closed, silence = open|filtered.
+- NTP (clock synchronisation protocol; port 123).
+- IP id field: a number in the IP header, handy to prove two lines in different pcaps are the same packet when UDP has no sequence numbers.
+- Raw packets: nmap crafts packets itself, so the scanner's kernel replies with ICMP errors to the answers (the 4 extra ICMP on S1).
+- NSE (Nmap Scripting Engine): scripts that speak a service's real protocol (--script=name).
+- FTP commands and reply codes: USER, PASS, SYST, STAT, PASV, LIST; replies 220 banner, 331 password needed, 230 logged in, 530 not logged in, 227 passive mode.
+- Connect scan (-sT): nmap asks the operating system to open a normal and complete connection to each port.
+- Banner: the greeting a service sends when you connect (e.g. "220 ProFTPD"). Not seen in Q5 because the connection was closed immediately. I expected to see banners in Q5, but there were none.

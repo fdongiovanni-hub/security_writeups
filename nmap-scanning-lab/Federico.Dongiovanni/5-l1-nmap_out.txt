@@ -1,0 +1,4 @@
+# Nmap 7.93 scan initiated Sun Dec 20 18:31:01 2026 as: nmap -sT -p 21,22,25,80,1883,6379,23,81 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Host: 10.1.0.38 ()	Status: Up
+Host: 10.1.0.38 ()	Ports: 21/open/tcp//ftp///, 22/open/tcp//ssh///, 23/closed/tcp//telnet///, 25/open/tcp//smtp///, 80/open/tcp//http///, 81/closed/tcp//hosts2-ns///, 1883/open/tcp//mqtt///, 6379/open/tcp//redis///
+# Nmap done at Sun Dec 20 18:31:02 2026 -- 1 IP address (1 host up) scanned in 0.15 seconds

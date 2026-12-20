@@ -1,0 +1,2 @@
+Command run on S1: nmap -sT -p 21,22,25,80,1883,6379,23,81 --reason -oG - 10.1.0.38
+Why: TCP connect scan on the 6 open ports plus 2 closed ones (23, 81). The OS completes the full handshake, unlike the half-open SYN scan of Q2. Compare handshake, source ports and TCP options.

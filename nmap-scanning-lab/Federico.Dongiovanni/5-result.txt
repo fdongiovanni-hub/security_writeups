@@ -1,0 +1,20 @@
+Scan Q5: nmap -sT -p 21,22,25,80,1883,6379,23,81 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap found ports 21, 22, 25, 80, 1883 and 6379 open and ports 23 and 81 closed. It took 0.15 s. This matches the services installed on L1.
+
+2. What S1 recorded
+   36 packets: 28 TCP and 8 other (ARP and DNS). For each open port S1 sent a SYN, got a SYN/ACK, sent an ACK and then closed with a RST/ACK. For the closed ports 23 and 81 it got a RST/ACK straight after the SYN. Example (port 80): [S], [S.], [.], [R.].
+
+3. What L1 recorded
+   34 packets: the same 28 TCP packets plus 6 ARP packets. L1 has no DNS packets, because that lookup was only between S1 and the gateway.
+
+4. Correlation
+   - S1 sent 8 SYN and L1 received 8 SYN. Both files have 28 TCP packets, so nothing was lost.
+   - The port 80 SYN has the same source port (37720) and sequence number (3329057271) on both machines. The time differs by about 0.63 s, which is the clock difference between the two VMs.
+
+5. Differences compared to other scans
+   In Q2 (-sS) S1 never sent the final ACK of the handshake. Here it does, and then closes the connection. In Q2 all probes used the same source port; here every connection has a different one.
+
+6. Why
+   With -sT nmap asks the operating system to open normal connections, so the handshake is completed. With -sS nmap sends its own packets and stops after the SYN/ACK. No banner was seen because S1 closed each connection almost immediately.

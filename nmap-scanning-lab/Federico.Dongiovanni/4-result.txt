@@ -1,0 +1,21 @@
+Scan Q4: nmap -sS -p 21 --script=ftp-anon,ftp-syst 10.1.0.38
+
+1. Was the scan successful?
+   Yes. Port 21/tcp open (ftp), 0.56 s. ftp-anon reported "Anonymous FTP login allowed (FTP code 230)" and listed welcome.msg and welcome.txt, which confirms the anonymous login configured on L1. ftp-syst printed no result: its STAT command was refused with "530 Please login with USER and PASS" because that script never logs in.
+
+2. What S1 recorded
+   55 packets: 46 TCP and 9 non-TCP (ARP, 2 DNS, an IPv6 router solicitation). TCP part: the SYN-scan probe on port 21 (SYN, SYN/ACK, RST from source port 37831), then two full connections opened at the same time by the scripts (source ports 55768 for ftp-anon and 55784 for ftp-syst), then a data connection to port 45013. Example: 17:06:47.508229 10.1.0.40.55768 > 10.1.0.38.21 FTP: USER anonymous, followed by 331, PASS IEUser@ and 230.
+
+3. What L1 recorded
+   57 packets: the same 46 TCP packets plus 11 non-TCP. L1 has no DNS from nmap's lookup (that was S1 and the gateway), but it has 4 DNS packets of its own: two reverse lookups of 10.1.0.40 sent to gateway.
+
+4. Correlation
+   - Same source ports and sequence numbers on both sides: the SYN from port 55768 has seq 1519441718 at 17:06:47.497360 on S1 and 17:06:46.871233 on L1 (offset 0.63 s), and "USER anonymous" has seq 1519441719:1519441735 on both.
+   - 46 TCP packets on each side: none lost.
+   - "227 Entering Passive Mode (10,1,0,38,175,213)" means port 175*256+213 = 45013, and right after it the data connection 10.1.0.40.43662 > 10.1.0.38.45013 appears in both files, carrying 136 bytes (the file list).
+
+5. Differences compared to other scans
+   Q2 and Q3 only sent probes. Here nmap holds a FTP conversation, readable in clear text. The script connections complete the handshake and use normal Linux TCP options, while the SYN-scan probe is a raw packet with win 1024 and only mss 1460. The source port changes per connection instead of staying constant as in Q2, and the two scripts run in parallel.
+
+6. Why these differences occur
+   NSE scripts use the operating system's normal sockets, so the handshake completes, while the scan probe is a raw packet. FTP is not encrypted, so the banner, USER, PASS (IEUser@) and replies can be read by anyone capturing packets. The file listing travels on a second connection to the port announced in the 227 reply. ftp-syst printed nothing because it never logged in and STAT needs a login.

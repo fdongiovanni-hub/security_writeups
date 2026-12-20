@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -p 21 --script=ftp-anon,ftp-syst --reason -oG - 10.1.0.38
+Why: NSE scripts on FTP: check whether anonymous login is allowed (ftp-anon) and query server status (ftp-syst). Unlike plain port probes, the scripts talk the FTP protocol, so the login is visible in the pcaps.
