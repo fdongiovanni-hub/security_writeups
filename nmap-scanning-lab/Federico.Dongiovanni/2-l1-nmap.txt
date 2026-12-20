@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS --reason -oG - 10.1.0.38
+Why: Default TCP SYN (half-open) scan of the 1000 most common ports.

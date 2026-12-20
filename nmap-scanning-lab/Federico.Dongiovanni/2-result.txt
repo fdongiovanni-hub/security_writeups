@@ -1,0 +1,23 @@
+Scan Q2: nmap -sS 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap found 21/ftp, 22/ssh, 25/smtp and 80/http open; 996 ports closed; (0.25 s) This matches ss_output.txt except for 1883 (MQTT) and 6379 (Redis): they are listening but not in nmap's default top-1000 list, so this scan never probed them.
+
+2. What S1 recorded
+   2013 packets: 1000 SYN probes, 996 RST/ACK from closed ports, 4 SYN/ACK from open ports, 4 RST sent by S1, plus 9 non-TCP packets (ARP, DNS, IPv6 router solicitation).
+   Example (port 80): SYN 10.1.0.40.40192 > 10.1.0.38.80 [S] seq 1707523878, win 1024, mss 1460; reply [S.] ack 1707523879; then [R].
+
+3. What L1 recorded
+   2011 packets: the same 2004 TCP packets plus 7 non-TCP. The 2 missing compared with S1 are the DNS query and answer, which only involve S1 and the gateway.
+
+4. Correlation
+   - The port 80 SYN is in both files with the same source port (40192) and sequence number (1707523878): 15:38:28.616304 on S1, 15:38:28.010546 on L1. The clocks differ by about 0.61 s (0.32 s in Q1), so I compare gaps within one machine, not absolute times.
+   - The SYN/ACK has ack 1707523879 (= seq + 1) on both sides.
+   - Counts: S1 sent 1000 SYN, L1 received 1000 SYN.
+   - Closed port example (port 23): S1 > L1  [S]    seq 1707523878, L1 > S1  [R.]   seq 0, ack 1707523879
+
+5. Differences compared to other scans
+   Compared to Q1 (only ARP) this scan sends about 1000 TCP probes. The handshake is never completed: after the SYN/ACK, S1 sends RST instead of ACK.
+
+6. Why these differences occur
+   SYN is enough to learn the port state from the reply; open = SYN/ACK, closed = RST. Completing the handshake is unnecessary, so it is faster and the service does not see a finished connection. L1's mss 8910 comes from the VM's MTU of 8950.>
