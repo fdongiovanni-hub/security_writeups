@@ -1,0 +1,4 @@
+# Nmap 7.93 scan initiated Sun Dec 20 17:45:30 2026 as: nmap -sU -p 53,123,161,162,1900 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Host: 10.1.0.38 ()	Status: Up
+Host: 10.1.0.38 ()	Ports: 53/closed/udp//domain///, 123/open/udp//ntp///, 161/open/udp//snmp///, 162/closed/udp//snmptrap///, 1900/closed/udp//upnp///
+# Nmap done at Sun Dec 20 17:45:31 2026 -- 1 IP address (1 host up) scanned in 0.20 seconds

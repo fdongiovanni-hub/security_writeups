@@ -1,0 +1,13 @@
+# Nmap 7.93 scan initiated Sun Dec 20 17:45:30 2026 as: nmap -sU -p 53,123,161,162,1900 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Nmap scan report for 10.1.0.38
+Host is up, received arp-response (0.0014s latency).
+
+PORT     STATE  SERVICE  REASON
+53/udp   closed domain   port-unreach ttl 64
+123/udp  open   ntp      udp-response ttl 64
+161/udp  open   snmp     udp-response ttl 64
+162/udp  closed snmptrap port-unreach ttl 64
+1900/udp closed upnp     port-unreach ttl 64
+MAC Address: 02:00:0A:01:00:26 (Unknown)
+
+# Nmap done at Sun Dec 20 17:45:31 2026 -- 1 IP address (1 host up) scanned in 0.20 seconds

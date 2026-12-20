@@ -1,0 +1,22 @@
+Scan Q3: nmap -sU -p 53,123,161,162,1900 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap found 123/udp (ntp) and 161/udp (snmp) open, and 53, 162, 1900 closed, matching the services on L1. It took 0.20 s, about the same as Q2: all 5 ports answered at once, so there were no retries or ICMP rate limiting.
+
+2. What S1 recorded
+   26 packets: 8 UDP probes (all from source port 58529), 4 UDP replies (SNMP and NTP), 4 ICMP "port unreachable" from L1, 4 ICMP "port unreachable" sent by S1 itself, 2 DNS packets, 4 ARP. Example: 16:45:31.024293 10.1.0.40.58529 > 10.1.0.38.161 GetRequest, answered by a GetResponse with L1's kernel version.
+
+3. What L1 recorded
+   28 packets: the same 8 probes, 4 replies and 8 ICMP packets, plus 8 ARP (4 with another machine, 10.1.0.73, not part of the scan). No DNS, because that was only between S1 and the gateway.
+
+4. Correlation
+   - Same probes on both sides (same source port 58529, destination port and length). UDP has no sequence numbers, so ports and lengths identify a packet.
+   - The ICMP errors have the same IP id on both machines (45237 to 45240 sent by L1, 315 to 318 sent by S1), which proves they are the same packets.
+   - 8 probes sent by S1, 8 received by L1: none lost.
+   - Clock offset: port 162 probe at 16:45:31.024238 on S1 and 16:45:30.403037 on L1, about 0.62 s.
+
+5. Differences compared to other scans
+   No flags, no handshake, no sequence numbers. A closed port answers with an ICMP "port unreachable" instead of a RST. nmap sent 8 probes for 5 ports because it sends two protocol-specific requests to ports 53, 123 and 161.
+
+6. Why these differences occur
+   UDP has no connection, so open ports only answer to a valid request, and that is why nmap sends real NTP, SNMP and DNS requests. A silent port would be reported open|filtered. The 4 extra ICMP packets from S1 appear because nmap uses raw packets, so S1's kernel has no socket on port 58529 and rejects L1's replies. The SNMP reply also leaks L1's OS and kernel version to anyone who knows the community "public".

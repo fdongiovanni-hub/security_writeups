@@ -34,6 +34,8 @@ Use nmap from scanner S1 against listener L1 while recording traffic with tcpdum
 | `tcpdump -nn -r x.pcap 'tcp[tcpflags] == (tcp-syn\|tcp-ack)'` | Only SYN/ACK packets (open ports answering) |
 | `tcpdump -nn -r x.pcap 'src host 10.1.0.38 and tcp[tcpflags] & tcp-rst != 0'` | Only RST packets sent by L1 (closed ports answering) |
 | `tcpdump -nn -r x.pcap 'not tcp'` | Everything that is not TCP (ARP, DNS...), useful to spot background traffic |
+| `tcpdump -nn -v -r x.pcap icmp` | Only ICMP packets (error messages like "port unreachable") |
+| `tcpdump -nn -A -r x.pcap 'udp port 161'` | Show packet content as text |
 
 ## 2. Environment
 
@@ -75,6 +77,7 @@ What I observed:
 |---|---|---|---|
 | 1 | `-sn` | Host discovery | ARP used instead of ping, no ports probed |
 | 2 | `-sS` | Default SYN scan, top 1000 ports | Half-open; 4 open ports found; 1883 and 6379 missed (not in top 1000) |
+| 3 | `-sU -p 53,123,161,162,1900` | UDP scan, 5 ports | 123 and 161 open (real replies); 53, 162, 1900 closed (ICMP port unreachable); 0.20 s, no retries; SNMP reply leaks OS and kernel version |
 
 ## 6. Problems and solutions
 

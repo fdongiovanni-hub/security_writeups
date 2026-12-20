@@ -1,0 +1,2 @@
+Command run on S1: nmap -sU -p 53,123,161,162,1900 --reason -oG - 10.1.0.38
+Why: UDP scan of 5 ports: NTP and SNMP are running, the others are not. UDP has no handshake, so states are inferred from replies or ICMP port unreachable.
