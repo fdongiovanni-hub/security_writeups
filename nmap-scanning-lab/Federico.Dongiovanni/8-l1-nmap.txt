@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -p- --reason -oG - 10.1.0.38
+Why: SYN scan of all 65535 TCP ports: Q2 (top 1000) missed 1883 and 6379.

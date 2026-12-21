@@ -6,8 +6,8 @@ L1_IP=10.1.0.38
 S1_IP=10.1.0.40
 IFACE=eth0
 
-echo "L1_IP" > "$Q-l1-ip.txt"
-echo "S1_IP" > "$Q-s1-ip.txt"
+echo "$L1_IP" > "$Q-l1-ip.txt"
+echo "$S1_IP" > "$Q-s1-ip.txt"
 cat > "$Q-s1-nmap.txt" <<EOF
 Command run on S1: nmap $ARGS --reason -oG - $L1_IP
 Why: $WHY

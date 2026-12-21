@@ -1,0 +1,47 @@
+#!/bin/bash
+# Installation and configuration of services that S1 will scan
+export DEBIAN_FRONTEND=noninteractive #stops apt from opening question dialogs
+apt-get update
+apt-get install -y nginx proftpd-basic ftp w3m tcpdump \
+                   redis-server mosquitto snmpd chrony postfix \
+                   openssl iptables
+
+#port 21 - FTP: anonymous login (nmap's ftp-anon script will find it)
+mkdir -p /srv/ftp
+echo "hello from L1" > /srv/ftp/welcome.txt
+#add those settings at the end of professional ftp daemon conf file
+cat >> /etc/proftpd/proftpd.conf <<'EOF'
+<Anonymous /srv/ftp>
+  User ftp
+  Group nogroup
+  UserAlias anonymous ftp
+  #the anonymous user will not be refused
+  RequireValidShell off
+</Anonymous>
+EOF
+
+#port 6379 - Redis, small and fast database 
+#change the default setting to listen to all interfaces and without password
+sed -i 's/^bind .*/bind 0.0.0.0/; s/^protected-mode yes/protected-mode no/' /etc/redis/redis.conf
+
+#port 1883 - MQTT, light broker for messages
+#same as Redis settings
+cat > /etc/mosquitto/conf.d/lab.conf <<'EOF'
+listener 1883 0.0.0.0
+allow_anonymous true
+EOF
+
+#port 161 - SNMP (UDP)
+#also here from localhost to 0.0.0.0 and no pw
+sed -i 's/^agentaddress.*/agentaddress udp:161/' /etc/snmp/snmpd.conf
+echo "rocommunity public default" >> /etc/snmp/snmpd.conf
+
+#port 123 - NTP (chrony) (UDP)
+#allow to make it reply
+echo "allow 10.0.0.0/8" >> /etc/chrony/chrony.conf
+
+#port 25 - SMTP (postfix), mail between servers
+postconf -e "inet_interfaces = all"
+
+systemctl enable nginx proftpd redis-server mosquitto snmpd chrony postfix
+systemctl restart nginx proftpd redis-server mosquitto snmpd chrony postfix

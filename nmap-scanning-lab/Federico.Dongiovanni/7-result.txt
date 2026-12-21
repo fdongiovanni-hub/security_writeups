@@ -1,0 +1,45 @@
+Scan Q7: nmap -sS -p 80 --script=http-title,http-headers,http-methods 10.1.0.38
+
+1. Was the scan successful?
+   Yes, in 0.59 s. Port 80/tcp is open. http-title: "Welcome to nginx!".
+   http-headers: Server nginx/1.22.1, Content-Type text/html, Content-Length 615.
+   http-methods: GET HEAD.
+
+2. What S1 recorded
+   97 packets: 91 TCP and 6 other (ARP with L1, ARP from the gateway, a reverse
+   DNS query and its NXDomain answer). There are 10 TCP connections: the SYN
+   probe (source port 49201) and 9 connections opened by the scripts
+   (source ports 51020 to 51096).
+   The requests were GET, HEAD, OPTIONS, POST and a non-existent method (JMPK).
+   GET and HEAD got "200 OK". OPTIONS, POST and JMPK got "405 Not Allowed".
+   The first script connection (51020) did not send HTTP but an SSL/TLS
+   ClientHello; nginx answered "400 Bad Request".
+
+3. What L1 recorded
+   97 packets: the same 91 TCP packets and 6 other (ARP with S1, ARP from the
+   gateway, and one NTP request and reply between L1 and 193.219.94.180).
+   The NTP packets are L1 synchronising its clock, not part of the scan.
+   No DNS, because that lookup was only between S1 and the gateway.
+
+4. Correlation
+   - 10 SYN sent by S1, 10 SYN received by L1; 91 TCP packets on both sides.
+   - SYN probe: source port 49201, seq 1936152896, at 15:31:03.968254 on S1
+     and 15:31:03.037859 on L1. L1 answers SYN/ACK with ack 1936152897 and
+     S1 sends RST.
+   - GET request: source port 51068, seq 2915109247:2915109394, at
+     15:31:03.999428 on S1 and 15:31:03.068705 on L1.
+   - The clock offset is about 0.93 s (L1 is behind S1).
+
+5. Differences compared to other scans
+   Unlike Q2, only one port is probed and most of the traffic is application
+   data. The script connections complete the handshake, use normal Linux TCP
+   options (win 62370, SACK, timestamps) and close with FIN, while the SYN
+   probe is a raw packet (win 1024, only mss) closed with RST. The User-Agent
+   "Nmap Scripting Engine" openly identifies the scanner.
+
+6. Why these differences occur
+   NSE scripts use the operating system's sockets and speak real HTTP.
+   http-methods tries several methods and compares the status codes to decide
+   which ones are supported. The ClientHello is nmap checking whether the port
+   uses SSL/TLS; the plain-text error shows that it does not. HTTP is not
+   encrypted, so requests, headers and the page are readable in both captures.
