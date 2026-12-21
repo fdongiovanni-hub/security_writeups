@@ -88,6 +88,8 @@ What I observed:
 | 11 | `-sS -p 21,25,80,1883` + firewall | Allow / reject / drop | 21 open, 25 closed (instant RST), 80 filtered (no reply, one retry after 1.1 s) |
 | 12 | `-sA -p 21,25,80,1883` + firewall | ACK scan with the same rules | 21, 25 and 1883 unfiltered, 80 filtered; the REJECT on 25 is not noticed |
 | 13 | `-sS -sV -p 80` + nginx stopped | Service running vs stopped | Port 80 closed (was open in Q6); one SYN and one RST/ACK, no data; 0.80 s |
+| 14 | `-sS -p 3306` (nginx on 3306) | Odd port, no version detection | Port open, nmap says "mysql" (wrong, guessed from the port number) |
+| 15 | `-sV -p 3306` | Odd port, with version detection | nmap finds nginx 1.22.1; 11.80 s |
 
 ## 6. Problems and solutions
 
@@ -104,7 +106,14 @@ What I observed:
 6. Q8 capture on L1 lost packets
    **Solution:** bigger buffer applied to run.sh.
 
-## some concepts
+## Changes made to L1 during the extras (and restored)
+
+- Q11-12: iptables rules on ports 25 and 80, removed with iptables -F.
+- Q13: nginx stopped, then started again.
+- Q14-15: nginx also listening on port 3306, removed at the end.
+- Q18: self-signed certificate and HTTPS on port 443 (if we do it), removed at the end.
+
+## some concepts that I learned
 - ICMP: protocol for error and control messages (ping uses it). "Port unreachable" is the message a machine sends when a UDP packet reaches a closed port.
 - Port states for UDP: reply = open, ICMP port unreachable = closed, silence = open|filtered.
 - NTP (clock synchronisation protocol; port 123).
@@ -126,3 +135,5 @@ What I observed:
 - I removed the rules after the test (iptables -F).
 - Background traffic: L1's capture also contains packets between other machines on the shared network (for example a connection to port 389 between 10.0.1.24 and 10.0.1.14), which are not part of the scan.
 - Closed port: nothing listens, so the operating system answers a SYN with RST. nmap reports "closed".
+- nmap has a built-in table that links port numbers to usual services (3306 = mysql). Without -sV it only uses this table.
+- With -sV it talks to the service and identifies what it really is, even on an unusual port

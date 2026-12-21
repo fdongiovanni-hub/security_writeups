@@ -1,0 +1,2 @@
+Command run on S1: nmap -sV -p 3306 --reason -oG - 10.1.0.38
+Why: Same port with version detection: nmap talks to it and should find nginx.

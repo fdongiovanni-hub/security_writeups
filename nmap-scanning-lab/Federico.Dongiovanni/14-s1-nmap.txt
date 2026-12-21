@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -p 3306 --reason -oG - 10.1.0.38
+Why: nginx also listens on 3306 (normally MySQL). Without -sV nmap guesses the service from the port number.

@@ -1,0 +1,20 @@
+Scan Q15: nmap -sV -p 3306 10.1.0.38 (nginx also listening on port 3306)
+
+1. Was the scan successful?
+   Yes. nmap reported 3306 open as "http, nginx 1.22.1", which is correct. In Q14 the same port was called "mysql". It took 11.80 s.
+
+2. What S1 recorded
+   104 packets: 10 SYN, 10 SYN/ACK, 1 RST, 8 UDP (including DNS) and 7 ARP. The first SYN is the quick probe (win 1024), the others are normal connections opened by nmap (win 62370, sackOK, timestamps) to send its test requests.
+
+3. What L1 recorded
+   104 packets: the same 10 SYN, 10 SYN/ACK and 1 RST, 6 UDP and 9 ARP.
+
+4. Correlation
+   - 10 SYN, 10 SYN/ACK and 1 RST on both sides, and 104 packets in total on both.
+   - The first probe has the same source port (59817) and sequence number (4082922105) on both machines: 23:21:57.484317 on S1 and 23:21:56.447423 on L1. The second SYN (source port 35274, seq 1167537646) is also on both.
+
+5. Differences compared to other scans
+   Compared with Q14 (1 SYN) this scan opened 10 connections to the same port and took 11.80 s instead of 4.19 s. It is similar to Q6, where nmap also sent several requests to the web server.
+
+6. Why
+   With -sV nmap connects and sends real requests to see how the service answers. The answer looked like nginx, so nmap changed its guess from "mysql" to "nginx 1.22.1".

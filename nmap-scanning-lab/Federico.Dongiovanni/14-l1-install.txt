@@ -1,0 +1,3 @@
+sed -i 's/listen 80 default_server;/listen 80 default_server;\n\tlisten 3306;/' /etc/nginx/sites-available/default
+nginx -t && systemctl reload nginx
+ss -tln | grep 3306

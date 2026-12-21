@@ -1,0 +1,20 @@
+Scan Q14: nmap -sS -p 3306 10.1.0.38 (nginx also listening on port 3306)
+
+1. Was the scan successful?
+   Yes for the port state: 3306 is open. But nmap named the service "mysql", which is wrong: it is nginx. nmap only used its table of port numbers. It took 4.19 s.
+
+2. What S1 recorded
+   17 packets: 1 SYN to port 3306, 1 SYN/ACK, 1 RST, 5 UDP (DNS and other), 8 ARP and 1 other. Example: 23:21:44.984673 10.1.0.40.42134 > 10.1.0.38.3306 Flags [S], answered by [S.], then [R].
+
+3. What L1 recorded
+   13 packets: the same SYN, SYN/ACK and RST, 8 ARP and 1 UDP. No DNS from nmap, because that was only between S1 and the gateway.
+
+4. Correlation
+   - The probe has the same source port (42134) and sequence number (4089624332) on both machines: 23:21:44.984673 on S1 and 23:21:43.947872 on L1 (difference about 1.04 s, the clock difference between the VMs).
+   - 1 SYN, 1 SYN/ACK and 1 RST on both sides.
+
+5. Differences compared to other scans
+   Same pattern as Q2 (SYN, SYN/ACK, RST) and no data exchanged. Nothing in the packets says what program is behind the port.
+
+6. Why
+   A SYN scan only checks if the port answers. The name "mysql" comes from nmap's list of usual ports, not from talking to the service.

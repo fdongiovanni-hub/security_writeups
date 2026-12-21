@@ -1,0 +1,4 @@
+# Nmap 7.93 scan initiated Tue Dec 22 00:21:56 2026 as: nmap -sV -p 3306 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Host: 10.1.0.38 ()	Status: Up
+Host: 10.1.0.38 ()	Ports: 3306/open/tcp//http//nginx 1.22.1/
+# Nmap done at Tue Dec 22 00:22:08 2026 -- 1 IP address (1 host up) scanned in 11.80 seconds
