@@ -92,6 +92,8 @@ What I observed:
 | 15 | `-sV -p 3306` | Odd port, with version detection | nmap finds nginx 1.22.1; 11.80 s |
 | 16 | `-sS -T2 -p 1-100` | Slow scan | Same 4 open ports; 40.63 s; about 0.4 s between probes |
 | 17 | `-sS -T5 -p 1-100` | Fast scan | Same 4 open ports; 0.19 s; 100 probes in about 7 ms |
+
+
 ## 6. Problems and solutions
 
 1. `ssh-copy-id` failed with "Permission denied". The VMs only accept the SSH key registered in OpenNebula, and I had overwritten that key on my laptop.
@@ -139,3 +141,6 @@ What I observed:
 - nmap has a built-in table that links port numbers to usual services (3306 = mysql). Without -sV it only uses this table.
 - With -sV it talks to the service and identifies what it really is, even on an unusual port
 - Timing templates (-T0 to -T5): they control how fast nmap sends probes and how long it waits. -T2 is polite and slow, -T5 is the fastest. The result is the same, but the speed on the wire is different (about 0.4 s between probes against about 0.07 ms). The number of probes nmap sends each second (about 2.5 for -T2, about 14000 for -T5).
+- HTTPS = HTTP inside TLS encryption. The content cannot be read by someone capturing the traffic.
+- Certificate: a document that identifies the server.
+- ssl-cert: nmap script that reads the certificate.

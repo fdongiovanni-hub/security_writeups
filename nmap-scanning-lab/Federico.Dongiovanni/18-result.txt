@@ -1,0 +1,21 @@
+Scan Q18: nmap -sV -p 80,443 --script=http-title,ssl-cert 10.1.0.38 (nginx also on HTTPS, self-signed certificate)
+
+1. Was the scan successful?
+   Yes. Port 80 is open (nginx 1.22.1) and port 443 is open (ssl/http, nginx 1.22.1). The ssl-cert script read the certificate: commonName L1, issued by L1 itself (self-signed), RSA 2048 bits, valid 30 days. The http-title script returned "403 Forbidden" for port 443. It took 12.89 s.
+
+2. What S1 recorded
+   289 packets: 21 SYN, 21 SYN/ACK, 15 RST, 18 UDP and 6 ARP. nmap first did the quick probe on each port (win 1024) and then opened normal connections to talk to the services.
+
+3. What L1 recorded
+   289 packets, with the same 21 SYN, 21 SYN/ACK, 15 RST, 18 UDP and 6 ARP.
+
+4. Correlation
+   - Same counts on both sides, 289 packets in total, so nothing was lost.
+   - The first probe to port 443 has the same source port (62388) and sequence number (4248823806) on both machines: 00:04:16.840246 on S1 and 00:04:15.793557 on L1 (difference about 1.05 s, the clock difference between the VMs). The second connection (source port 36474) is on both too.
+   - Readable lines (counting GET, Server: and HTTP/1 in the packet text on L1): 45 on port 80 and 0 on port 443.
+
+5. Differences compared to other scans
+   On port 80 the requests and answers can be read in the pcap (for example "GET / HTTP/1.0", "HTTP/1.1 200 OK", "Server: nginx/1.22.1"). On port 443 the same web server shows no readable text: the content is encrypted. Only the certificate, sent at the start of the connection, is visible.
+
+6. Why
+   HTTPS adds an encryption layer (TLS) on top of HTTP, so someone recording the network cannot read the requests and answers. HTTP and FTP (Q4) send everything in clear text. The certificate is self-signed, so a browser would warn about it, but the encryption works the same.

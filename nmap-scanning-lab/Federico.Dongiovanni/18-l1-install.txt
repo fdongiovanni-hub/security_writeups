@@ -1,0 +1,6 @@
+openssl req -x509 -nodes -newkey rsa:2048 -days 30 -subj "/CN=L1" -keyout /etc/ssl/private/l1.key -out /etc/ssl/certs/l1.crt
+cat > /etc/nginx/conf.d/tls.conf <<'EOT'
+server { listen 443 ssl; ssl_certificate /etc/ssl/certs/l1.crt; ssl_certificate_key /etc/ssl/private/l1.key; root /var/www/html; }
+EOT
+nginx -t && systemctl reload nginx
+ss -tln | grep 443

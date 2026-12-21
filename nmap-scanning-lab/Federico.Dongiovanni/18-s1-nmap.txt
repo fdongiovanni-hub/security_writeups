@@ -1,0 +1,2 @@
+Command run on S1: nmap -sV -p 80,443 --script=http-title,ssl-cert --reason -oG - 10.1.0.38
+Why: Same web server over HTTP (80) and HTTPS (443): the HTTP content is readable in the pcap, the HTTPS content is encrypted.

@@ -1,0 +1,24 @@
+# Nmap 7.93 scan initiated Tue Dec 22 01:04:16 2026 as: nmap -sV -p 80,443 --script=http-title,ssl-cert --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Nmap scan report for 10.1.0.38
+Host is up, received arp-response (0.0013s latency).
+
+PORT    STATE SERVICE  REASON         VERSION
+80/tcp  open  http     syn-ack ttl 64 nginx 1.22.1
+|_http-title: Welcome to nginx!
+|_http-server-header: nginx/1.22.1
+443/tcp open  ssl/http syn-ack ttl 64 nginx 1.22.1
+| ssl-cert: Subject: commonName=L1
+| Issuer: commonName=L1
+| Public Key type: rsa
+| Public Key bits: 2048
+| Signature Algorithm: sha256WithRSAEncryption
+| Not valid before: 2026-12-21T23:04:10
+| Not valid after:  2027-01-20T23:04:10
+| MD5:   0eaf212cfef367f1f041d169f1e6e058
+|_SHA-1: 7452b01782c14cbb7e0239b4975ebe1db60be5f7
+|_http-title: 403 Forbidden
+|_http-server-header: nginx/1.22.1
+MAC Address: 02:00:0A:01:00:26 (Unknown)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Tue Dec 22 01:04:29 2026 -- 1 IP address (1 host up) scanned in 12.89 seconds
