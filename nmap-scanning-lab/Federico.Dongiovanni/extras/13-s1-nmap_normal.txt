@@ -1,0 +1,10 @@
+# Nmap 7.93 scan initiated Tue Dec 22 00:13:42 2026 as: nmap -sS -sV -p 80 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Nmap scan report for 10.1.0.38
+Host is up, received arp-response (0.00094s latency).
+
+PORT   STATE  SERVICE REASON       VERSION
+80/tcp closed http    reset ttl 64
+MAC Address: 02:00:0A:01:00:26 (Unknown)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+# Nmap done at Tue Dec 22 00:13:43 2026 -- 1 IP address (1 host up) scanned in 0.80 seconds

@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -sV -p 80 --reason -oG - 10.1.0.38
+Why: nginx stopped: port 80 should change from open (Q6) to closed.

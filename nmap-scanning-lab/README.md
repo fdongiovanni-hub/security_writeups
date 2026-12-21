@@ -87,6 +87,7 @@ What I observed:
 | 10 | `-sN -p 21,...,6379` | NULL scan | Packets with no flags; open ports silent (open\|filtered), closed ports answer RST |
 | 11 | `-sS -p 21,25,80,1883` + firewall | Allow / reject / drop | 21 open, 25 closed (instant RST), 80 filtered (no reply, one retry after 1.1 s) |
 | 12 | `-sA -p 21,25,80,1883` + firewall | ACK scan with the same rules | 21, 25 and 1883 unfiltered, 80 filtered; the REJECT on 25 is not noticed |
+| 13 | `-sS -sV -p 80` + nginx stopped | Service running vs stopped | Port 80 closed (was open in Q6); one SYN and one RST/ACK, no data; 0.80 s |
 
 ## 6. Problems and solutions
 
@@ -124,3 +125,4 @@ What I observed:
 - tcpdump records packets before the firewall, so dropped packets still appear in L1's pcap.
 - I removed the rules after the test (iptables -F).
 - Background traffic: L1's capture also contains packets between other machines on the shared network (for example a connection to port 389 between 10.0.1.24 and 10.0.1.14), which are not part of the scan.
+- Closed port: nothing listens, so the operating system answers a SYN with RST. nmap reports "closed".

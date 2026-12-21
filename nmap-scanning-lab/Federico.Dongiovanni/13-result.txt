@@ -1,0 +1,20 @@
+Scan Q13: nmap -sS -sV -p 80 10.1.0.38 (nginx stopped on L1)
+
+1. Was the scan successful?
+   Yes. With nginx stopped nmap reported port 80 as closed, in 0.80 s. In Q6 the same port was open and identified as nginx 1.22.1. No version could be found because nothing was listening.
+
+2. What S1 recorded
+   10 packets: 1 SYN to port 80, 1 RST/ACK reply, 2 DNS and 6 ARP. Example: 23:13:43.312268 10.1.0.40.62790 > 10.1.0.38.80 Flags [S], answered at 23:13:43.312955 by Flags [R.] ack 3700683614.
+
+3. What L1 recorded
+   6 packets: the same SYN and RST/ACK, plus 4 ARP. No DNS, because that was only between S1 and the gateway.
+
+4. Correlation
+   - 1 SYN and 1 RST on both sides.
+   - The probe has the same source port (62790) and sequence number (3700683613) on both machines: 23:13:43.312268 on S1 and 23:13:42.277108 on L1 (difference about 1.04 s, the clock difference between the VMs). The reply has ack 3700683614 on both.
+
+5. Differences compared to other scans
+   In Q6 port 80 answered SYN/ACK and nmap exchanged real HTTP data with nginx (GET, 200 OK). Here there is only a SYN and a RST, no data. The scan took 0.80 s instead of 20.66 s because there was nothing to ask.
+
+6. Why
+   When no program listens on a port, the operating system itself answers a SYN with a RST. That is what nmap calls "closed". Only the service changed, nothing else.
