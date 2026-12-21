@@ -1,0 +1,2 @@
+Command run on S1: nmap -sN -p 21,22,23,25,80,81,1883,6379 --reason -oG - 10.1.0.38
+Why: NULL scan: TCP packets with no flags. Closed ports should answer RST, open ports should stay silent.

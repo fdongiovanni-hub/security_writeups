@@ -13,9 +13,9 @@ Command run on S1: nmap $ARGS --reason -oG - $L1_IP
 Why: $WHY
 EOF
 
-ssh L1 "tcpdump -i $IFACE -U -s 0 -w - 'not (port 22 and not host $S1_IP)' 2>/dev/null" > "$Q-l1_dump.pcap" &
+ssh L1 "tcpdump -i $IFACE -B 32768 -U -s 0 -w - 'not (port 22 and not host $S1_IP)' 2>/dev/null" > "$Q-l1_dump.pcap" &
 PID1=$!
-ssh S1 "tcpdump -i $IFACE -U -s 0 -w - 'not (port 22 and not host $L1_IP)' 2>/dev/null" > "$Q-s1_dump.pcap" &
+ssh S1 "tcpdump -i $IFACE -B 32768 -U -s 0 -w - 'not (port 22 and not host $L1_IP)' 2>/dev/null" > "$Q-s1_dump.pcap" &
 PID2=$!
 sleep 3
 
@@ -32,6 +32,7 @@ wait $PID1 $PID2
 cp "$Q-s1-nmap.txt" "$Q-l1-nmap.txt"
 cp "$Q-s1-nmap_out.txt" "$Q-l1-nmap_out.txt"
 touch "$Q-result.txt"
+[ -f "$Q-l1-install.txt" ] || cp 1-l1-install.txt "$Q-l1-install.txt"
 
 file "$Q-l1_dump.pcap" "$Q-s1_dump.pcap"
 echo "Done"

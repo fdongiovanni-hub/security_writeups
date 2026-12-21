@@ -1,0 +1,2 @@
+Command run on S1: nmap -O --reason -oG - 10.1.0.38
+Why: OS detection: nmap sends unusual packets and guesses the operating system from the replies.

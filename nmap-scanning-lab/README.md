@@ -81,6 +81,10 @@ What I observed:
 | 4 | `-sS -p 21 --script=ftp-anon,ftp-syst` | NSE scripts on FTP | Anonymous login allowed; USER/PASS visible in clear text; ftp-syst empty (STAT needs login); listing on a separate data connection |
 | 5 | `-sT -p 21,22,25,80,1883,6379,23,81` | TCP connect scan | Full handshake (SYN, SYN/ACK, ACK) then RST; random source port per connection; kernel TCP options instead of nmap's raw packets |
 | 6 | `-sV -p 21,22,25,80,1883,6379` | Version detection | Exact programs and versions found; 20.66 s; nmap sends real requests (HTTP GET, Redis info) |
+| 7 | `-sS -p 80 --script=http-title,http-headers,http-methods` | NSE scripts on nginx | Title "Welcome to nginx!", nginx 1.22.1, methods GET and HEAD; requests readable in clear text; User-Agent reveals nmap; SSL probe answered with 400 |
+| 8 | `-sS -p-` | All 65535 ports | Finds 1883 and 6379, missed by Q2; 2.99 s; S1 recorded all 65535 SYN, L1 only 63692 (capture loss) |
+| 9 | `-O` | OS detection | 60 extra unusual probes; 12.27 s; no exact OS match; IP id always 0 |
+| 10 | `-sN -p 21,...,6379` | NULL scan | Packets with no flags; open ports silent (open\|filtered), closed ports answer RST |
 
 ## 6. Problems and solutions
 
@@ -90,8 +94,12 @@ What I observed:
    **Solution:** I logged in as root with the same key, as the task describes.
 3. `apt` could not find nmap and tcpdump on S1 because the package list was empty.
    **Solution:** run `apt-get update` first.
-4. The clock offset between L1 and S1 changes (0.32 s, then 0.61 s).
-   **Solution:** compare time gaps within each machine.
+4. The clock offset between L1 and S1 changes (0.32 s in Q1, about 0.6 s in Q2-Q6, 0.93 s in Q7...).
+   **Solution:** compare time gaps within each machine, and match packets by ports and sequence numbers.
+5. `Q-l1-ip.txt` and `Q-s1-ip.txt` contained the variable names instead of the addresses.
+   **Solution:** added the missing `$` in `run.sh` and rewrote the files.
+6. Q8 capture on L1 lost packets
+   **Solution:** bigger buffer applied to run.sh.
 
 ## some concepts
 - ICMP: protocol for error and control messages (ping uses it). "Port unreachable" is the message a machine sends when a UDP packet reaches a closed port.
@@ -104,3 +112,5 @@ What I observed:
 - Connect scan (-sT): nmap asks the operating system to open a normal and complete connection to each port.
 - Banner: the greeting a service sends when you connect (e.g. "220 ProFTPD"). Not seen in Q5 because the connection was closed immediately. I expected to see banners in Q5, but there were none.
 - Version detection (-sV): nmap connects to each open port and asks "who are you?" to find the real program and version, instead of guessing from the port number.
+- Capture loss: with very fast traffic, tcpdump can miss packets. A bigger buffer (-B 32768) fixed S1 but not L1.
+- Fingerprint: the raw list of how L1 answered nmap's unusual packets. nmap prints it when it finds no match.

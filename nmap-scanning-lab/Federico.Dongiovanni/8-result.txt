@@ -1,0 +1,20 @@
+Scan Q8: nmap -sS -p- 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap scanned all 65535 ports in 2.99 s and found 6 open: 21, 22, 25, 80, 1883 and 6379. The default scan of Q2 (top 1000 ports) missed 1883 and 6379.
+
+2. What S1 recorded
+   131086 packets, including 65535 SYN probes, 6 SYN/ACK from the open ports and 65535 RST (65529 from the closed ports plus 6 sent by S1 after the SYN/ACK). The SYN probes were sent in about 2.8 s. The pcap is 9.1 MB.
+
+3. What L1 recorded
+   127391 packets, including 63692 SYN, 6 SYN/ACK and 63688 RST. So L1's recording has about 1843 fewer SYN than S1 sent (about 2.8%).
+
+4. Correlation
+   - All 6 SYN/ACK appear on both sides. The port 1883 probe has the same source port (52287) and sequence number (2373387100) on both machines: 16:27:35.416582 on S1 and 16:27:34.473557 on L1 (difference about 0.94 s, the clock difference between the VMs).
+   - The missing packets are on L1 only. S1 received 65529 RST replies from L1, so L1 did receive and answer every probe, and its capture did not save all of them. In the first run (smaller buffer) both captures were missing packets (61413 on S1, 61216 on L1). With the bigger buffer (-B 32768) S1 became complete, L1 did not.
+
+5. Differences compared to other scans
+   Same type of scan as Q2 but 65 times more probes. The pcaps are 9 MB instead of a few hundred KB and the scan took 2.99 s against 0.25 s.
+
+6. Why
+   The probes arrive at about 23000 per second, which is probably too fast for the capture on L1 to keep up. This is my guess: I did not record tcpdump's drop counter.

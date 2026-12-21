@@ -1,6 +1,6 @@
-# Nmap 7.93 scan initiated Mon Dec 21 16:52:27 2026 as: nmap -sS -p- --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+# Nmap 7.93 scan initiated Mon Dec 21 17:27:32 2026 as: nmap -sS -p- --reason -oG - -oN /tmp/normal.txt 10.1.0.38
 Nmap scan report for 10.1.0.38
-Host is up, received arp-response (0.00032s latency).
+Host is up, received arp-response (0.00024s latency).
 Not shown: 65529 closed tcp ports (reset)
 PORT     STATE SERVICE REASON
 21/tcp   open  ftp     syn-ack ttl 64
@@ -11,4 +11,4 @@ PORT     STATE SERVICE REASON
 6379/tcp open  redis   syn-ack ttl 64
 MAC Address: 02:00:0A:01:00:26 (Unknown)
 
-# Nmap done at Mon Dec 21 16:52:30 2026 -- 1 IP address (1 host up) scanned in 3.56 seconds
+# Nmap done at Mon Dec 21 17:27:35 2026 -- 1 IP address (1 host up) scanned in 2.99 seconds

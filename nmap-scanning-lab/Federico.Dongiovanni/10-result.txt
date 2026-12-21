@@ -1,0 +1,20 @@
+Scan Q10: nmap -sN -p 21,22,23,25,80,81,1883,6379 10.1.0.38
+
+1. Was the scan successful?
+   Partly. Ports 23 and 81 were reported closed. The 6 ports that are really open (21, 22, 25, 80, 1883, 6379) were reported "open|filtered", which means nmap could not tell whether they are open or blocked. It took 1.37 s.
+
+2. What S1 recorded
+   27 packets: the NULL probes, 2 RST from the closed ports, 7 ARP, 2 UDP (probably DNS) and 2 other packets I did not check. The probes have "Flags [none]" (no flag set at all). Example: 16:24:52.472349 10.1.0.40.65037 > 10.1.0.38.80 Flags [none].
+
+3. What L1 recorded
+   23 packets: the same probes and the same 2 RST, plus 7 ARP. L1 never answered the probes to open ports. Port 80 was probed twice, about 1.1 s apart, with no reply.
+
+4. Correlation
+   - 2 RST on both sides, both from the closed ports.
+   - The port 80 probe has the same source port (65037) on both machines, at 16:24:52.472349 on S1 and 16:24:51.529922 on L1 (difference about 0.94 s). The second probe (source port 65039) appears on both too.
+
+5. Differences compared to other scans
+   In Q2 an open port answered SYN/ACK. Here an open port gives no answer at all, so nmap cannot be sure. The only replies come from closed ports. No SYN or SYN/ACK appears anywhere.
+
+6. Why
+   A closed port answers a packet with no flags with a RST, while an open port ignores it. Silence could also mean a firewall dropping the packet, so nmap says open|filtered. nmap sends a second probe to the silent ports before giving up.

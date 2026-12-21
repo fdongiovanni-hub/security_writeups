@@ -1,0 +1,20 @@
+Scan Q9: nmap -O 10.1.0.38
+
+1. 1. Was the scan successful?
+   not completely: Ports 21, 22, 25 and 80 were found open, but nmap printed "No exact OS matches for host" and only gave its raw fingerprint, so it could not name the operating system. (Q6 had shown "OS: Linux" only from the service banners.) It took 12.27 s. nmap also reported "IP ID Seq: All zeros".
+
+2. What S1 recorded
+   2239 packets. 1060 SYN (the normal 1000 plus 60 extra probes), 34 SYN/ACK, 1055 RST, 25 ICMP, 13 UDP, 9 ARP. The extra SYN, ICMP and UDP packets are the unusual probes used for the guess.
+
+3. What L1 recorded
+   2236 packets, with the same 1060 SYN, 34 SYN/ACK, 1055 RST, 25 ICMP and 9 ARP. UDP is 11 instead of 13: the 2 missing are the DNS lookup that only involved S1.
+
+4. Correlation
+   - Same counts on both sides for SYN, SYN/ACK, RST and ICMP, so nothing was lost.
+   - The port 80 probe has the same source port (49652) and sequence number (2557140268) on both machines. It is at 16:24:05.004349 on S1 and 16:24:04.062001 on L1, a difference of about 0.94 s (the clock difference between the VMs).
+
+5. Differences compared to other scans
+   Q2 sent one SYN per port. Here nmap sends 60 extra SYN, ICMP and UDP packets besides the usual port probes. The scan is also slower (12.27 s against 0.25 s).
+
+6. Why
+   nmap sends unusual packets to one open port (21) and one closed port (1) and compares L1's replies with a list of known systems. Here nothing in the list matched closely enough. I do not know the exact reason.
