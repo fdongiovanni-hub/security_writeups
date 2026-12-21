@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -T2 -p 1-100 --reason -oG - 10.1.0.38
+Why: Polite (slow) timing on 100 ports.

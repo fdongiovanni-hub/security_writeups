@@ -1,0 +1,20 @@
+Scan Q17: nmap -sS -T5 -p 1-100 10.1.0.38
+
+1. Was the scan successful?
+   Yes. Same result as Q16: ports 21, 22, 25 and 80 open, 96 closed. It took 0.19 s.
+
+2. What S1 recorded
+   213 packets: 100 SYN, 4 SYN/ACK, 100 RST, 3 UDP and 6 ARP. The first SYN is at 1797893671.512391 and the last at 1797893671.519287, so all 100 probes left in about 7 ms, roughly 14000 probes per second.
+
+3. What L1 recorded
+   210 packets: the same 100 SYN, 4 SYN/ACK and 100 RST, plus 2 UDP and 4 ARP. The 3 packets missing compared with S1 are 1 UDP and 2 ARP that only involved S1.
+
+4. Correlation
+   - 100 SYN, 4 SYN/ACK and 100 RST on both sides, so no probe or reply was lost even at this speed.
+   - The port 80 probe has the same source port (48062) and sequence number (1323578643) on both machines: 23:54:31.512391 on S1 and 23:54:30.468085 on L1 (difference about 1.04 s).
+
+5. Differences compared to other scans
+   Same ports, same result as Q16, but the 100 probes took about 7 ms instead of about 40 s, and the whole scan 0.19 s instead of 40.63 s (about 200 times faster). Q16 has more UDP and ARP packets (14 and 9) than Q17 (3 and 6) only because it ran longer and recorded more background traffic.
+
+6. Why
+   -T5 is the "insane" timing: nmap sends all the probes at once and waits very little for replies. This is easy to notice on a network, while -T2 is slow and gentle. On this fast local network no packet was lost, but on a slower network a very fast scan could miss replies.

@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -T5 -p 1-100 --reason -oG - 10.1.0.38
+Why: Insane (fastest) timing on the same 100 ports.

@@ -1,0 +1,20 @@
+Scan Q16: nmap -sS -T2 -p 1-100 10.1.0.38
+
+1. Was the scan successful?
+   Yes. nmap found ports 21, 22, 25 and 80 open and 96 closed. It took 40.63 s, which is very slow for only 100 ports.
+
+2. What S1 recorded
+   231 packets: 100 SYN probes, 4 SYN/ACK, 100 RST (96 from closed ports and 4 sent by S1 after the SYN/ACK), 14 UDP and 9 ARP. The first SYN is at 1797893590.35 and the last at 1797893630.00, so the 100 probes were spread over about 39.7 s, roughly 0.4 s between probes.
+
+3. What L1 recorded
+   231 packets: the same 100 SYN, 4 SYN/ACK, 100 RST, 14 UDP and 9 ARP. The UDP and ARP packets are not part of the port probes, and I did not look at them one by one.
+
+4. Correlation
+   - Same counts on both sides for every type, 231 packets in total, so nothing was lost.
+   - The port 80 probe has the same source port (39156) and sequence number (2649178178) on both machines: 23:53:10.747116 on S1 and 23:53:09.703055 on L1 (difference about 1.04 s, the clock difference between the VMs).
+
+5. Differences compared to other scans
+   The result is the same as Q2 (same open ports) but nmap sent one probe about every 0.4 s instead of all at once. In Q2 1000 probes took 0.25 s.
+
+6. Why
+   -T2 is the "polite" timing: nmap waits between probes so that it does not load the target. It gives the same answers, only much slower.
