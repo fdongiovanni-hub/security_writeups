@@ -85,6 +85,8 @@ What I observed:
 | 8 | `-sS -p-` | All 65535 ports | Finds 1883 and 6379, missed by Q2; 2.99 s; S1 recorded all 65535 SYN, L1 only 63692 (capture loss) |
 | 9 | `-O` | OS detection | 60 extra unusual probes; 12.27 s; no exact OS match; IP id always 0 |
 | 10 | `-sN -p 21,...,6379` | NULL scan | Packets with no flags; open ports silent (open\|filtered), closed ports answer RST |
+| 11 | `-sS -p 21,25,80,1883` + firewall | Allow / reject / drop | 21 open, 25 closed (instant RST), 80 filtered (no reply, one retry after 1.1 s) |
+| 12 | `-sA -p 21,25,80,1883` + firewall | ACK scan with the same rules | 21, 25 and 1883 unfiltered, 80 filtered; the REJECT on 25 is not noticed |
 
 ## 6. Problems and solutions
 
@@ -114,3 +116,11 @@ What I observed:
 - Version detection (-sV): nmap connects to each open port and asks "who are you?" to find the real program and version, instead of guessing from the port number.
 - Capture loss: with very fast traffic, tcpdump can miss packets. A bigger buffer (-B 32768) fixed S1 but not L1.
 - Fingerprint: the raw list of how L1 answered nmap's unusual packets. nmap prints it when it finds no match.
+- Firewall (iptables): a list of rules on L1 that decides what happens to incoming packets.
+- ALLOW: the packet goes through. REJECT: the packet is refused and a reply is sent. DROP: the packet is thrown away with no reply.
+- filtered: nmap's word for "no reply, probably a firewall".
+- ACK scan (-sA): sends packets with only the ACK flag. It shows whether a firewall is in the way, not whether a port is open.
+- unfiltered: the ACK got a reply (RST), so nothing blocked it.
+- tcpdump records packets before the firewall, so dropped packets still appear in L1's pcap.
+- I removed the rules after the test (iptables -F).
+- Background traffic: L1's capture also contains packets between other machines on the shared network (for example a connection to port 389 between 10.0.1.24 and 10.0.1.14), which are not part of the scan.

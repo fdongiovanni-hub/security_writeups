@@ -1,0 +1,22 @@
+Scan Q11: nmap -sS -p 21,25,80,1883 10.1.0.38 (firewall on L1: 25 REJECT, 80 DROP)
+
+1. Was the scan successful?
+   Yes. nmap reported 21 open, 25 closed, 80 filtered and 1883 open, in 1.40 s. This matches the rules: 21 and 1883 allowed, 25 rejected, 80 dropped.
+
+2. What S1 recorded
+   16 packets: 5 SYN (one each to 21, 25 and 1883, two to 80), 2 SYN/ACK (from 21 and 1883), 3 RST, 2 DNS and 4 ARP. Port 80 never answered. Its two probes are 1.10 s apart.
+
+3. What L1 recorded
+   15 packets: 6 SYN, 2 SYN/ACK, 3 RST and 4 ARP. L1 saw both probes to port 80 even though the firewall dropped them, because tcpdump records packets before the firewall. L1 shows 6 SYN, but 5 are from the scan (same as S1). The sixth is 10.0.1.24 > 10.0.1.14 port 389 at 16:40:59, between two other machines on the network, so it is not part of the scan.
+
+4. Correlation
+   - The two port 80 probes have the same source ports (35432 and 35434) and sequence numbers (2018646 and 1887572) on both machines. They are 1.10 s apart on both.
+   - The first one is at 16:40:55.608411 on S1 and 16:40:54.662271 on L1, a difference of about 0.95 s (the clock difference between the VMs).
+   - SYN/ACK and RST counts are the same on both sides (2 and 3).
+   - The 5 scan SYN match on both sides. Four of them (ports 21, 25, 80, 1883) have the same source port 35432 and sequence number 2018646, and the second probe to port 80 (source port 35434) is the fifth.
+
+5. Differences compared to other scans
+   In Q2 every probed port answered. Here port 80 stays silent and nmap sends a second probe about 1.1 s later with a new source port before giving up. Port 25 answers at once with a RST, so it looks the same as a port with nothing listening.
+
+6. Why
+   DROP discards the packet without a reply, so nmap cannot tell if the port is blocked or the host is down, and reports "filtered". REJECT with tcp-reset sends a RST like a closed port, so nmap reports "closed" even though the port is blocked by a rule.

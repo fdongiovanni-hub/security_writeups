@@ -1,0 +1,20 @@
+Scan Q12: nmap -sA -p 21,25,80,1883 10.1.0.38 (same firewall rules as Q11)
+
+1. Was the scan successful?
+   Yes. nmap reported 21, 25 and 1883 "unfiltered" and 80 "filtered". It took 1.39 s. Port 25 is blocked by the REJECT rule but still shows as unfiltered.
+
+2. What S1 recorded
+   12 packets: 5 ACK probes (one each to 21, 25 and 1883, two to 80), 3 RST replies, 2 DNS and 2 ARP. The probes have only the ACK flag. Example: 16:41:10.956378 10.1.0.40.46239 > 10.1.0.38.25 Flags [.], answered by Flags [R].
+
+3. What L1 recorded
+   12 packets: the same 5 ACK probes and 3 RST, plus 4 ARP. No DNS, because that was only between S1 and the gateway.
+
+4. Correlation
+   - The port 25 probe has the same source port (46239) and ack number (562158054) on both machines: 16:41:10.956378 on S1 and 16:41:10.010318 on L1 (difference about 0.95 s). The RST reply is on both too.
+   - 3 RST on both sides.
+
+5. Differences compared to other scans
+   There is no SYN and no SYN/ACK. Open and closed ports behave the same here (RST), so this scan cannot say which ports are open. It only shows whether the packets get through. Compared with Q11, port 25 changes from "closed" to "unfiltered".
+
+6. Why
+   A port that is not behind a DROP rule sends a RST to an unexpected ACK, so nmap says "unfiltered". Port 80 never answers because of the DROP rule, so it is "filtered". The REJECT on port 25 sends a RST, which looks like a normal answer, so this scan does not notice that port 25 is blocked.

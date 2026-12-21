@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -p 21,25,80,1883 --reason -oG - 10.1.0.38
+Why: Firewall test with -sS: port 21 allowed, port 25 REJECT (tcp-reset), port 80 DROP.

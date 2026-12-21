@@ -1,0 +1,12 @@
+# Nmap 7.93 scan initiated Mon Dec 21 17:40:55 2026 as: nmap -sS -p 21,25,80,1883 --reason -oG - -oN /tmp/normal.txt 10.1.0.38
+Nmap scan report for 10.1.0.38
+Host is up, received arp-response (0.0011s latency).
+
+PORT     STATE    SERVICE REASON
+21/tcp   open     ftp     syn-ack ttl 64
+25/tcp   closed   smtp    reset ttl 64
+80/tcp   filtered http    no-response
+1883/tcp open     mqtt    syn-ack ttl 64
+MAC Address: 02:00:0A:01:00:26 (Unknown)
+
+# Nmap done at Mon Dec 21 17:40:56 2026 -- 1 IP address (1 host up) scanned in 1.40 seconds
