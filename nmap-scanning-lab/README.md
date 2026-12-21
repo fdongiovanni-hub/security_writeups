@@ -73,25 +73,35 @@ What I observed:
 
 ## 5. Experiments
 
-| Q | Command | Purpose | Main finding |
-|---|---|---|---|
-| 1 | `-sn` | Host discovery | ARP used instead of ping, no ports probed |
-| 2 | `-sS` | Default SYN scan, top 1000 ports | Half-open; 4 open ports found; 1883 and 6379 missed (not in top 1000) |
-| 3 | `-sU -p 53,123,161,162,1900` | UDP scan, 5 ports | 123 and 161 open (real replies); 53, 162, 1900 closed (ICMP port unreachable); 0.20 s, no retries; SNMP reply leaks OS and kernel version |
-| 4 | `-sS -p 21 --script=ftp-anon,ftp-syst` | NSE scripts on FTP | Anonymous login allowed; USER/PASS visible in clear text; ftp-syst empty (STAT needs login); listing on a separate data connection |
-| 5 | `-sT -p 21,22,25,80,1883,6379,23,81` | TCP connect scan | Full handshake (SYN, SYN/ACK, ACK) then RST; random source port per connection; kernel TCP options instead of nmap's raw packets |
-| 6 | `-sV -p 21,22,25,80,1883,6379` | Version detection | Exact programs and versions found; 20.66 s; nmap sends real requests (HTTP GET, Redis info) |
-| 7 | `-sS -p 80 --script=http-title,http-headers,http-methods` | NSE scripts on nginx | Title "Welcome to nginx!", nginx 1.22.1, methods GET and HEAD; requests readable in clear text; User-Agent reveals nmap; SSL probe answered with 400 |
-| 8 | `-sS -p-` | All 65535 ports | Finds 1883 and 6379, missed by Q2; 2.99 s; S1 recorded all 65535 SYN, L1 only 63692 (capture loss) |
-| 9 | `-O` | OS detection | 60 extra unusual probes; 12.27 s; no exact OS match; IP id always 0 |
-| 10 | `-sN -p 21,...,6379` | NULL scan | Packets with no flags; open ports silent (open\|filtered), closed ports answer RST |
-| 11 | `-sS -p 21,25,80,1883` + firewall | Allow / reject / drop | 21 open, 25 closed (instant RST), 80 filtered (no reply, one retry after 1.1 s) |
-| 12 | `-sA -p 21,25,80,1883` + firewall | ACK scan with the same rules | 21, 25 and 1883 unfiltered, 80 filtered; the REJECT on 25 is not noticed |
-| 13 | `-sS -sV -p 80` + nginx stopped | Service running vs stopped | Port 80 closed (was open in Q6); one SYN and one RST/ACK, no data; 0.80 s |
-| 14 | `-sS -p 3306` (nginx on 3306) | Odd port, no version detection | Port open, nmap says "mysql" (wrong, guessed from the port number) |
-| 15 | `-sV -p 3306` | Odd port, with version detection | nmap finds nginx 1.22.1; 11.80 s |
-| 16 | `-sS -T2 -p 1-100` | Slow scan | Same 4 open ports; 40.63 s; about 0.4 s between probes |
-| 17 | `-sS -T5 -p 1-100` | Fast scan | Same 4 open ports; 0.19 s; 100 probes in about 7 ms |
+### Mandatory experiments 10 scans, 2 with `--script`
+
+| Q | Command | Type | Purpose | Main finding |
+|---|---|---|---|---|
+| 1 | `-sn` | basic | Host discovery | ARP used instead of ping, no ports probed (0.09 s) |
+| 2 | `-sS` | basic | SYN scan, top 1000 ports | Half-open handshake; 4 open ports found; 1883 and 6379 missed (0.25 s) |
+| 3 | `-sU -p 53,123,161,162,1900` | basic (UDP) | UDP scan | 123 and 161 open (real replies); others closed via ICMP port unreachable (0.20 s) |
+| 4 | `-sS -p 21 --script=ftp-anon,ftp-syst` | **script** | FTP scripts | Anonymous login allowed; USER/PASS readable in the pcap; ftp-syst printed nothing |
+| 5 | `-sT -p 21,22,23,25,80,81,1883,6379` | basic | TCP connect scan | Full handshake, new source port per connection (0.15 s) |
+| 6 | `-sV -p 21,22,25,80,1883,6379` | basic | Version detection | Exact programs and versions found; nmap sends real requests (20.66 s) |
+| 7 | `-sS -p 80 --script=http-title,http-headers,http-methods` | **script** | Web scripts | Title, headers and methods read from nginx (replace with your Q7 finding) |
+| 8 | `-sS -p-` | basic | All 65535 ports | Finds 1883 and 6379 (2.99 s); L1's capture lost about 2.8% of the SYN |
+| 9 | `-O` | basic | OS detection | No exact OS match; 60 extra unusual probes (12.27 s) |
+| 10 | `-sN -p 21,22,23,25,80,81,1883,6379` | basic | NULL scan | Open ports silent (open\|filtered), closed ports answer RST (1.37 s) |
+
+### Extra experiments (up to +0.2 each, max +1.0)
+
+| Extra | Q | Command | Type | What is compared | Main finding |
+|---|---|---|---|---|---|
+| 1. Firewall | 11 | `-sS -p 21,25,80,1883` | firewall | Allow, REJECT and DROP at once | 21 open, 25 closed (instant RST), 80 filtered (no reply, one retry after 1.1 s) |
+| 1. Firewall | 12 | `-sA -p 21,25,80,1883` | firewall | Same rules, ACK scan | 21, 25, 1883 unfiltered, 80 filtered; the REJECT on 25 goes unnoticed |
+| 2. Service on/off | 13 | `-sS -sV -p 80` | service stopped | nginx stopped vs Q6 (running) | Port 80 closed (open in Q6); one SYN and one RST/ACK, no data (0.80 s) |
+| 3. Odd port | 14 | `-sS -p 3306` | non-standard port | nginx on 3306, no version detection | Open, but nmap says "mysql" (guessed from the port number) |
+| 3. Odd port | 15 | `-sV -p 3306` | non-standard port | Same port with version detection | nmap finds nginx 1.22.1 (11.80 s) |
+| 4. Speed | 16 | `-sS -T2 -p 1-100` | timing | Slow scan | Same 4 open ports; 40.63 s, about 0.4 s between probes |
+| 4. Speed | 17 | `-sS -T5 -p 1-100` | timing | Fast scan | Same 4 open ports; 0.19 s, 100 probes in about 7 ms |
+| 5. HTTP vs HTTPS | 18 | `-sV -p 80,443 --script=http-title,ssl-cert` | **script**, encryption | Plain vs encrypted | Port 80: 45 readable lines; port 443: 0; certificate visible (12.89 s) |
+
+Script scans: Q4, Q7, Q18. Extras: 5 groups (Q11-12, Q13, Q14-15, Q16-17, Q18).
 
 
 ## 6. Problems and solutions

@@ -17,7 +17,7 @@ Scan Q7: nmap -sS -p 80 --script=http-title,http-headers,http-methods 10.1.0.38
 
 3. What L1 recorded
    97 packets: the same 91 TCP packets and 6 other (ARP with S1, ARP from the
-   gateway, and one NTP request and reply between L1 and 193.219.94.180).
+   gateway, and one NTP request and reply between L1 and 193.219.x.x).
    The NTP packets are L1 synchronising its clock, not part of the scan.
    No DNS, because that lookup was only between S1 and the gateway.
 

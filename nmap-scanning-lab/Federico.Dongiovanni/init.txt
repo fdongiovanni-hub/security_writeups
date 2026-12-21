@@ -12,3 +12,9 @@ Services on L1 (verified with ss -tulpn, see ss_output.txt):
   6379/tcp redis     database
   123/udp  chrony    NTP
   161/udp  snmpd     SNMP
+
+Temporary changes during the extra experiments (all removed afterwards):
+  Q11-12: iptables rules (25 REJECT, 80 DROP)
+  Q13: nginx stopped, then started again
+  Q14-15: nginx also listening on 3306
+  Q18: self-signed certificate and nginx HTTPS on 443
