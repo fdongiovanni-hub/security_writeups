@@ -1,0 +1,2 @@
+Command run on S1: nmap -sS -p 80 --script=http-title,http-headers,http-methods --reason -oG - 10.1.0.38
+Why: NSE scripts on the web server: read the page title, the response headers and the allowed HTTP methods of nginx, like a browser.
