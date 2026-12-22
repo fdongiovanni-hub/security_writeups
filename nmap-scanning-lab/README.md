@@ -4,39 +4,6 @@
 
 Use nmap from scanner S1 against listener L1 while recording traffic with tcpdump on both machines, then correlate the captures.
 
-## INDEX
-
-### Files produced for each experiment Q
-
-| File | Content |
-|---|---|
-| `Q-l1-ip.txt`, `Q-s1-ip.txt` | IP of L1 / S1 |
-| `Q-s1-nmap.txt` | The nmap command I ran + why |
-| `Q-s1-nmap_out.txt` | nmap's result (ports found), grepable format |
-| `Q-l1-nmap.txt`, `Q-l1-nmap_out.txt` | Identical copies of the two files above (required by the task) |
-| `Q-s1_dump.pcap` | Recording of the packets on S1 |
-| `Q-l1_dump.pcap` | Recording of the packets on L1 |
-| `Q-result.txt` | My written analysis |
-| `extras/Q-timing.txt` | Start and end time of the scan |
-| `extras/Q-s1-nmap_normal.txt` | nmap result in human-readable format |
-
-### Useful commands
-
-| Command | What it does |
-|---|---|
-| `ls 2-*` | List all files of experiment 2 |
-| `tcpdump -nn -r x.pcap` | Print every packet as text (`-r` read from file, `-nn` do not resolve names) |
-| `tcpdump -nn -tttt -r x.pcap` | Same, with full date and time |
-| `tcpdump -nn -tttt -S -r x.pcap` | Same, with real TCP sequence numbers (proves two lines are the same packet) |
-| `tcpdump -nn -r x.pcap \| wc -l` | Count the packets |
-| `tcpdump -nn -r x.pcap 'port 80'` | Only packets to or from port 80 |
-| `tcpdump -nn -r x.pcap 'tcp[tcpflags] & (tcp-syn\|tcp-ack) == tcp-syn'` | Only SYN packets (probes) |
-| `tcpdump -nn -r x.pcap 'tcp[tcpflags] == (tcp-syn\|tcp-ack)'` | Only SYN/ACK packets (open ports answering) |
-| `tcpdump -nn -r x.pcap 'src host 10.1.0.38 and tcp[tcpflags] & tcp-rst != 0'` | Only RST packets sent by L1 (closed ports answering) |
-| `tcpdump -nn -r x.pcap 'not tcp'` | Everything that is not TCP (ARP, DNS...), useful to spot background traffic |
-| `tcpdump -nn -v -r x.pcap icmp` | Only ICMP packets (error messages like "port unreachable") |
-| `tcpdump -nn -A -r x.pcap 'udp port 161'` | Show packet content as text |
-
 ## 2. Environment
 
 - **L1 (listener):** Debian 12, hostname L1, IP `10.1.0.38`, interface `eth0`
@@ -62,7 +29,14 @@ To have something to scan, I installed and configured these services on L1 with 
 
 ## 4. Method
 
-Dry run (Q=0, `nmap -sn`): both captures were valid pcap files.
+Every experiment is run from my laptop with `run.sh Q "nmap options" "why"`. The script:
+
+1. starts `tcpdump` on L1 and on S1 at the same time and sends the packets over SSH into `Q-l1_dump.pcap` and `Q-s1_dump.pcap` (full packets, bigger buffer `-B 32768`);
+2. runs `nmap <options> --reason -oG - 10.1.0.38` on S1 and saves the result;
+3. waits 3 seconds for late replies and stops both captures;
+4. creates the other files of the experiment (IPs, command and reason, copies, timing).
+
+The capture filter ignores my own SSH session but keeps SSH traffic between S1 and L1, so scans of port 22 are visible. Scanning is limited to the IP of L1. `analyze.sh Q port` prints a short summary (packet counts, SYN/RST counts, one example packet on each side) and saves a readable text version of each pcap in `extras/`.
 
 What I observed:
 
@@ -73,7 +47,7 @@ What I observed:
 
 ## 5. Experiments
 
-### Mandatory experiments 10 scans, 2 with `--script`
+### Mandatory experiments (10 scans, at least 2 with `--script`)
 
 | Q | Command | Type | Purpose | Main finding |
 |---|---|---|---|---|
@@ -83,12 +57,12 @@ What I observed:
 | 4 | `-sS -p 21 --script=ftp-anon,ftp-syst` | **script** | FTP scripts | Anonymous login allowed; USER/PASS readable in the pcap; ftp-syst printed nothing |
 | 5 | `-sT -p 21,22,23,25,80,81,1883,6379` | basic | TCP connect scan | Full handshake, new source port per connection (0.15 s) |
 | 6 | `-sV -p 21,22,25,80,1883,6379` | basic | Version detection | Exact programs and versions found; nmap sends real requests (20.66 s) |
-| 7 | `-sS -p 80 --script=http-title,http-headers,http-methods` | **script** | Web scripts | Title, headers and methods read from nginx (replace with your Q7 finding) |
+| 7 | `-sS -p 80 --script=http-title,http-headers,http-methods` | **script** | Web scripts | Title, headers and methods read from nginx. 0.59 s. Port 80/tcp is open. http-title: "Welcome to nginx!" |
 | 8 | `-sS -p-` | basic | All 65535 ports | Finds 1883 and 6379 (2.99 s); L1's capture lost about 2.8% of the SYN |
 | 9 | `-O` | basic | OS detection | No exact OS match; 60 extra unusual probes (12.27 s) |
 | 10 | `-sN -p 21,22,23,25,80,81,1883,6379` | basic | NULL scan | Open ports silent (open\|filtered), closed ports answer RST (1.37 s) |
 
-### Extra experiments (up to +0.2 each, max +1.0)
+### Extra experiments
 
 | Extra | Q | Command | Type | What is compared | Main finding |
 |---|---|---|---|---|---|
@@ -116,17 +90,42 @@ Script scans: Q4, Q7, Q18. Extras: 5 groups (Q11-12, Q13, Q14-15, Q16-17, Q18).
    **Solution:** compare time gaps within each machine, and match packets by ports and sequence numbers.
 5. `Q-l1-ip.txt` and `Q-s1-ip.txt` contained the variable names instead of the addresses.
    **Solution:** added the missing `$` in `run.sh` and rewrote the files.
-6. Q8 capture on L1 lost packets
-   **Solution:** bigger buffer applied to run.sh.
+6. Q8 (all ports) capture on L1 lost packets: S1 recorded all 65535 SYN, L1 only 63692.
+   **Solution:** I added a bigger buffer (`-B 32768`) to `run.sh`. It fixed S1 but not L1, so I report the difference in the result file.
+7. During Q16 the SSH connections to the VMs timed out.
+   **Solution:** I stopped the script, deleted the incomplete files, checked that both VMs were reachable and ran the experiment again.
 
-## Changes made to L1 during the extras (and restored)
+## 7. Changes made to L1 during the extras (and restored)
 
 - Q11-12: iptables rules on ports 25 and 80, removed with iptables -F.
 - Q13: nginx stopped, then started again.
 - Q14-15: nginx also listening on port 3306, removed at the end.
-- Q18: self-signed certificate and HTTPS on port 443 (if we do it), removed at the end.
+- Q18: self-signed certificate and HTTPS on port 443, removed at the end.
+
+## 8. Summary of conclusions
+
+- The SYN scan (Q2) never completes the handshake. The connect scan (Q5) does, with a new source port each time.
+- Without `-sV` nmap names a service from the port number (Q14), with `-sV` it asks the service (Q6, Q15).
+- UDP has no handshake: open ports reply, closed ports send ICMP "port unreachable" (Q3).
+- NULL scan: open ports stay silent, so nmap says open|filtered (Q10).
+- A DROP rule gives "filtered" (no reply), a REJECT with reset looks like a closed port, and an ACK scan does not notice the REJECT (Q11-12).
+- Speed changes only the timing: 40.63 s with `-T2` against 0.19 s with `-T5`, same result (Q16-17).
+- HTTP and FTP can be read in the pcap, HTTPS cannot (Q4, Q18).
+- Both captures contain the same scan packets (same ports, sequence numbers and flags). L1 also records traffic of other machines, and in the very fast scan of Q8 its capture lost about 2.8% of the packets.
+
+## 9. Files
+
+- `readme.txt`: copy of this README. `init.txt`: packages and services installed. `L1_ip`, `S1_ip`: the two private IPs.
+- `run.sh`: runs one experiment. `analyze.sh`: makes a quick summary of one experiment.
+- `1-l1-install.txt`: script that installed the services on L1. For Q11-Q18 the file contains the commands I ran on L1.
+- For every Q: the files listed in the INDEX table.
+- `extras/`: timing, readable nmap output, readable pcaps, install log, `ss` output.
 
 ## some concepts that I learned
+- NULL scan (-sN): TCP packets with no flags. Closed ports reply RST, open ports stay silent.
+- All-ports scan (-p-): scans ports 1 to 65535, so it finds services outside the default top 1000.
+- OS detection (-O): nmap sends unusual packets and compares the replies with a list of known systems.
+- open|filtered: nmap's answer when there is no reply and it cannot tell whether the port is open or blocked.
 - ICMP: protocol for error and control messages (ping uses it). "Port unreachable" is the message a machine sends when a UDP packet reaches a closed port.
 - Port states for UDP: reply = open, ICMP port unreachable = closed, silence = open|filtered.
 - NTP (clock synchronisation protocol; port 123).
@@ -154,3 +153,37 @@ Script scans: Q4, Q7, Q18. Extras: 5 groups (Q11-12, Q13, Q14-15, Q16-17, Q18).
 - HTTPS = HTTP inside TLS encryption. The content cannot be read by someone capturing the traffic.
 - Certificate: a document that identifies the server.
 - ssl-cert: nmap script that reads the certificate.
+
+## INDEX
+
+### Files produced for each experiment Q
+
+| File | Content |
+|---|---|
+| `Q-l1-ip.txt`, `Q-s1-ip.txt` | IP of L1 / S1 |
+| `Q-s1-nmap.txt` | The nmap command I ran + why |
+| `Q-s1-nmap_out.txt` | nmap's result (ports found), grepable format |
+| `Q-l1-nmap.txt`, `Q-l1-nmap_out.txt` | Identical copies of the two files above (required by the task) |
+| `Q-s1_dump.pcap` | Recording of the packets on S1 |
+| `Q-l1_dump.pcap` | Recording of the packets on L1 |
+| `Q-result.txt` | My written analysis |
+| `extras/Q-timing.txt` | Start and end time of the scan |
+| `extras/Q-s1-nmap_normal.txt` | nmap result in human-readable format |
+| `Q-l1-install.txt` | Commands run on L1 to prepare that scan (for the extras) or the service install script (Q1) |
+
+### Useful commands
+
+| Command | What it does |
+|---|---|
+| `ls 2-*` | List all files of experiment 2 |
+| `tcpdump -nn -r x.pcap` | Print every packet as text (`-r` read from file, `-nn` do not resolve names) |
+| `tcpdump -nn -tttt -r x.pcap` | Same, with full date and time |
+| `tcpdump -nn -tttt -S -r x.pcap` | Same, with real TCP sequence numbers (proves two lines are the same packet) |
+| `tcpdump -nn -r x.pcap \| wc -l` | Count the packets |
+| `tcpdump -nn -r x.pcap 'port 80'` | Only packets to or from port 80 |
+| `tcpdump -nn -r x.pcap 'tcp[tcpflags] & (tcp-syn\|tcp-ack) == tcp-syn'` | Only SYN packets (probes) |
+| `tcpdump -nn -r x.pcap 'tcp[tcpflags] == (tcp-syn\|tcp-ack)'` | Only SYN/ACK packets (open ports answering) |
+| `tcpdump -nn -r x.pcap 'src host 10.1.0.38 and tcp[tcpflags] & tcp-rst != 0'` | Only RST packets sent by L1 (closed ports answering) |
+| `tcpdump -nn -r x.pcap 'not tcp'` | Everything that is not TCP (ARP, DNS...), useful to spot background traffic |
+| `tcpdump -nn -v -r x.pcap icmp` | Only ICMP packets (error messages like "port unreachable") |
+| `tcpdump -nn -A -r x.pcap 'udp port 161'` | Show packet content as text |
